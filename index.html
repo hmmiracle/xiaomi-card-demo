@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>小蜜图文卡片 → 千问侧展示原型</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif; background: #f5f7fa; color: #1a1a1a; }
+
+    .page-header {
+      background: #fff;
+      border-bottom: 1px solid #e8e8e8;
+      padding: 20px 32px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .page-header-inner { max-width: 1100px; margin: 0 auto; }
+    .page-title { font-size: 18px; font-weight: 600; color: #1a1a1a; margin-bottom: 2px; }
+    .page-subtitle { font-size: 12px; color: #999; }
+
+    .page-wrap { max-width: 1100px; margin: 0 auto; padding: 24px 32px; }
+
+    .tab-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 28px;
+      background: #fff;
+      padding: 14px 20px;
+      border-radius: 12px;
+      border: 1px solid #e8e8e8;
+    }
+    .tab {
+      padding: 7px 16px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      border: 1px solid #e0e0e0;
+      background: #fafafa;
+      color: #666;
+      transition: all 0.15s;
+      user-select: none;
+    }
+    .tab:hover { border-color: #FF5500; color: #FF5500; }
+    .tab.active { background: #FF5500; color: #fff; border-color: #FF5500; }
+
+    .scenario-panel { display: none; }
+    .scenario-panel.active { display: block; }
+
+    .scenario-layout {
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      gap: 24px;
+      align-items: start;
+    }
+
+    /* 左侧配置面板 */
+    .config-panel {
+      background: #fff;
+      border: 1px solid #e8e8e8;
+      border-radius: 12px;
+      padding: 24px;
+    }
+    .config-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #1a1a1a;
+      margin-bottom: 20px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #f0f0f0;
+    }
+    .config-section { margin-bottom: 16px; }
+    .config-label {
+      font-size: 11px;
+      color: #999;
+      font-weight: 500;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+    .config-value {
+      font-size: 13px;
+      color: #333;
+      background: #f8f8f8;
+      border: 1px solid #ebebeb;
+      border-radius: 6px;
+      padding: 8px 12px;
+      word-break: break-all;
+      line-height: 1.5;
+    }
+    .config-value.url { color: #1677ff; font-size: 12px; }
+    .config-value.empty { color: #bbb; font-style: italic; }
+
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 500;
+      background: rgba(255,85,0,0.1);
+      color: #FF5500;
+      margin-right: 4px;
+    }
+    .tag.green { background: rgba(16,185,129,0.1); color: #10b981; }
+    .tag.orange { background: rgba(245,158,11,0.1); color: #f59e0b; }
+    .tag.red { background: rgba(239,68,68,0.1); color: #ef4444; }
+
+    .btn-group-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: #666;
+      margin: 20px 0 10px;
+      padding-top: 16px;
+      border-top: 1px solid #f0f0f0;
+    }
+    .btn-item {
+      background: #f8f8f8;
+      border: 1px solid #ebebeb;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+    .btn-item-name { font-size: 13px; font-weight: 600; color: #1a1a1a; margin-bottom: 4px; }
+    .btn-item-action { font-size: 12px; color: #1677ff; margin-bottom: 2px; }
+    .btn-item-param { font-size: 11px; color: #888; margin-top: 3px; }
+
+    .annotation {
+      background: #fffbf5;
+      border: 1px solid #ffe0c0;
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin-top: 20px;
+    }
+    .annotation-title { font-size: 12px; font-weight: 600; color: #1a1a1a; margin-bottom: 8px; }
+    .annotation ul { padding-left: 16px; }
+    .annotation li { font-size: 12px; color: #666; line-height: 1.8; }
+    .hl { color: #FF5500; font-weight: 500; }
+    .hl-blue { color: #1677ff; font-weight: 500; }
+    .hl-warn { color: #f59e0b; font-weight: 500; }
+
+    /* 右侧手机原型 */
+    .phone-wrap { display: flex; flex-direction: column; align-items: center; position: sticky; top: 100px; }
+    .phone-label { font-size: 12px; color: #999; margin-bottom: 12px; font-weight: 500; }
+    .phone-frame {
+      width: 340px;
+      background: #f0f2f5;
+      border-radius: 36px;
+      border: 9px solid #1a1a1a;
+      padding: 14px 0;
+      overflow: hidden;
+      min-height: 600px;
+      position: relative;
+    }
+    .phone-notch {
+      width: 80px;
+      height: 20px;
+      background: #1a1a1a;
+      border-radius: 0 0 12px 12px;
+      margin: 0 auto 10px;
+    }
+    .phone-status {
+      display: flex;
+      justify-content: space-between;
+      padding: 0 22px 10px;
+      font-size: 11px;
+      color: #555;
+      font-weight: 600;
+    }
+    .phone-chat-header {
+      background: #fff;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid #f0f0f0;
+      margin-bottom: 10px;
+    }
+    .chat-avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #ff6a00, #ee0979);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      color: #fff;
+      font-weight: 700;
+    }
+    .chat-name { font-size: 13px; font-weight: 600; color: #1a1a1a; }
+    .chat-status { font-size: 10px; color: #10b981; }
+
+    .phone-chat-area {
+      padding: 0 14px 16px;
+      background: #f0f2f5;
+      min-height: 500px;
+    }
+
+    .ai-row { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 14px; }
+    .ai-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #ff6a00, #ee0979);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      color: #fff;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .ai-bubble-wrap { flex: 1; min-width: 0; }
+    .ai-name { font-size: 10px; color: #aaa; margin-bottom: 4px; padding-left: 2px; }
+
+    /* 卡片 */
+    .qianwen-card {
+      background: #fff;
+      border-radius: 12px;
+      overflow: hidden;
+      max-width: 248px;
+      box-shadow: 0 1px 6px rgba(0,0,0,0.08);
+    }
+    .card-img {
+      width: 100%;
+      height: 116px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .card-img-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+    .card-body { padding: 11px 13px; }
+    .card-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #1a1a1a;
+      line-height: 1.4;
+      margin-bottom: 5px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .card-desc {
+      font-size: 11px;
+      color: #888;
+      line-height: 1.55;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      margin-bottom: 9px;
+    }
+    .card-divider { height: 1px; background: #f2f2f2; margin: 0 -13px 9px; }
+    .card-btns-v { display: flex; flex-direction: column; gap: 6px; }
+    .card-btns-h { display: flex; gap: 6px; }
+    .card-btn {
+      flex: 1;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      text-align: center;
+      cursor: pointer;
+      border: none;
+      outline: none;
+      transition: opacity 0.15s;
+    }
+    .card-btn:hover { opacity: 0.85; }
+    .card-btn.primary { background: #FF5500; color: #fff; }
+    .card-btn.secondary { background: #f5f5f5; color: #333; }
+    .card-btn.outline { background: transparent; color: #FF5500; border: 1px solid #FF5500; }
+    .card-btn.disabled { background: #e8e8e8; color: #bbb; cursor: not-allowed; pointer-events: none; }
+    .card-btn.selected { background: rgba(255,85,0,0.15); color: #FF5500; cursor: not-allowed; }
+
+    .user-row { display: flex; justify-content: flex-end; margin-bottom: 12px; }
+    .user-bubble {
+      background: #07c160;
+      color: #fff;
+      border-radius: 12px 2px 12px 12px;
+      padding: 8px 11px;
+      font-size: 12px;
+      max-width: 180px;
+      line-height: 1.5;
+    }
+    .user-bubble.echo { background: #d9d9d9; color: #333; }
+
+    .ai-text-bubble {
+      background: #fff;
+      border-radius: 2px 12px 12px 12px;
+      padding: 9px 11px;
+      font-size: 12px;
+      color: #1a1a1a;
+      max-width: 240px;
+      line-height: 1.65;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    }
+    .ai-text-bubble .kb-badge {
+      display: inline-block;
+      padding: 2px 7px;
+      background: rgba(99,102,241,0.1);
+      color: #6366f1;
+      border-radius: 4px;
+      font-size: 10px;
+      margin-bottom: 6px;
+    }
+    .ai-text-bubble p { margin-bottom: 4px; }
+
+    .phone-aux-text {
+      font-size: 10px;
+      color: #aaa;
+      text-align: center;
+      margin-bottom: 6px;
+    }
+
+    @media (max-width: 768px) {
+      .scenario-layout { grid-template-columns: 1fr; }
+      .phone-wrap { position: static; }
+      .page-wrap { padding: 16px; }
+      .page-header { padding: 14px 16px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="page-header">
+  <div class="page-header-inner">
+    <div class="page-title">小蜜图文卡片 → 千问侧展示原型</div>
+    <div class="page-subtitle">Agent 路由至小蜜 · 获取小蜜回复 · 千问侧渲染 · 图文卡片（最常用）· 7 种按钮动作情况</div>
+  </div>
+</div>
+
+<div class="page-wrap">
+  <div class="tab-bar">
+    <div class="tab active" onclick="switchTab(0)">① 无按钮</div>
+    <div class="tab" onclick="switchTab(1)">② 打开页面</div>
+    <div class="tab" onclick="switchTab(2)">③ 发送文案</div>
+    <div class="tab" onclick="switchTab(3)">④ 拨打电话</div>
+    <div class="tab" onclick="switchTab(4)">⑤ 联系商家</div>
+    <div class="tab" onclick="switchTab(5)">⑥ 显示知识</div>
+    <div class="tab" onclick="switchTab(6)">⑦ 多按钮混合</div>
+  </div>
+
+  <!-- ① 无按钮 -->
+  <div class="scenario-panel active" id="panel-0">
+    <div class="scenario-layout">
+      <div class="config-panel">
+        <div class="config-title">📋 小蜜侧配置 — 情况①：无按钮</div>
+        <div class="config-section"><div class="config-label">图片</div><div class="config-value url">https://img.alicdn.com/xxx/banner.png</div></div>
+        <div class="config-section"><div class="config-label">标题</div><div class="config-value">飞猪退改规则说明</div></div>
+        <div class="config-section"><div class="config-label">内容</div><div class="config-value">根据平台规则，您的订单可在出发前 24 小时内申请退款，具体金额以退款页面为准。</div></div>
+        <div class="config-section"><div class="config-label">按钮配置</div><div class="config-value empty">（无按钮）</div></div>
+        <div class="annotation">
+          <div class="annotation-title">交互说明</div>
+          <ul>
+            <li>纯内容展示卡，<span class="hl">无任何交互</span></li>
+            <li>适合：规则说明、政策告知、信息透出</li>
+            <li>千问侧不渲染按钮区域及分隔线</li>
+          </ul>
+        </div>
+      </div>
+      <div class="phone-wrap">
+        <div class="phone-label">千问侧渲染效果</div>
+        <div class="phone-frame">
+          <div class="phone-notch"></div>
+          <div class="phone-status"><span>9:41</span><span>●●● 🔋</span></div>
+          <div class="phone-chat-header">
+            <div class="chat-avatar">猪</div>
+            <div><div class="chat-name">飞猪助手</div><div class="chat-status">● 在线</div></div>
+          </div>
+          <div class="phone-chat-area">
+            <div class="user-row"><div class="user-bubble">我想了解退款规则</div></div>
+            <div class="ai-row">
+              <div class="ai-avatar">猪</div>
+              <div class="ai-bubble-wrap">
+                <div class="ai-name">飞猪助手</div>
+                <div class="qianwen-card">
+                  <div class="card-img" style="background:linear-gradient(135deg,#667eea,#764ba2)">
+                    <div class="card-img-icon">🖼</div>
+                  </div>
+                  <div class="card-body">
+                    <div class="card-title">飞猪退改规则说明</div>
+                    <div class="card-desc" style="margin-bottom:0">根据平台规则，您的订单可在出发前 24 小时内申请退款，具体金额以退款页面为准。</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ② 打开页面 -->
+  <div class="scenario-panel" id="panel-1">
+    <div class="scenario-layout">
+      <div class="config-panel">
+        <div class="config-title">📋 小蜜侧配置 — 情况②：打开页面</div>
+        <div class="config-section"><div class="config-label">图片</div><div class="config-value url">https://img.alicdn.com/xxx/refund.png</div></div>
+        <div class="config-section"><div class="config-label">标题</div><div class="config-value">立即申请退款</div></div>
+        <div class="config-section"><div class="config-label">内容</div><div class="config-value">您的订单满足退款条件，点击下方按钮前往退款页面。</div></div>
+        <div class="config-section"><div class="config-label">按钮方向</div><div class="config-value">横向排列</div></div>
+        <div class="btn-group-title">按钮配置</div>
+        <div class="btn-item">
+          <div class="btn-item-name">立即退款 <span class="tag">主要</span></div>
+          <div class="btn-item-action">动作：打开页面</div>
+          <div class="btn-item-param">参数 · 跳转地址：https://trade.fliggy.com/refund?orderId=xxx</div>
+        </div>
+        <div class="btn-item">
+          <div class="btn-item-name">暂不退款 <span class="tag orange">次要</span></div>
+          <div class="btn-item-action">动作：打开页面</div>
+          <div class="btn-item-param">参数 · 跳转地址：https://my.fliggy.com/order</div>
+        </div>
+        <div class="annotation">
+          <div class="annotation-title">交互说明</div>
+          <ul>
+            <li><span class="hl">打开页面</span>：唤起 App 内 WebView，可打开任意链接</li>
+            <li>点击后跳离当前对话，不触发新一轮 Agent</li>
+            <li>按钮样式：主要（橙底）/ 次要（灰底）</li>
+          </ul>
+        </div>
+      </div>
+      <div class="phone-wrap">
+        <div class="phone-label">千问侧渲染效果</div>
+        <div class="phone-frame">
+          <div class="phone-notch"></div>
+          <div class="phone-status"><span>9:41</span><span>●●● 🔋</span></div>
+          <div class="phone-chat-header">
+            <div class="chat-avatar">猪</div>
+            <div><div class="chat-name">飞猪助手</div><div class="chat-status">● 在线</div></div>
+          </div>
+          <div class="phone-chat-area">
+            <div class="user-row"><div class="user-bubble">我要申请退款</div></div>
+            <div class="ai-row">
+              <div class="ai-avatar">猪</div>
+              <div class="ai-bubble-wrap">
+                <div class="ai-name">飞猪助手</div>
+                <div class="qianwen-card">
+                  <div class="card-img" style="background:linear-gradient(135deg,#f7971e,#ffd200)">
+                    <div class="card-img-icon">💰</div>
+                  </div>
+                  <div class="card-body">
+                    <div class="card-title">立即申请退款</div>
+                    <div class="card-desc">您的订单满足退款条件，点击下方按钮前往退款页面。</div>
+                    <div class="card-divider"></div>
+                    <div class="card-btns-h">
+                      <button class="card-btn primary">立即退款</button>
+                      <button class="card-btn secondary">暂不退款</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ③ 发送文案 -->
+  <div class="scenario-panel" id="panel-2">
+    <div class="scenario-layout">
+      <div class="config-panel">
+        <div class="config-title">📋 小蜜侧配置 — 情况③：发送文案</div>
+        <div class="config-section"><div class="config-label">图片</div><div class="config-value empty">（无图片）</div></div>
+        <div class="config-section"><div class="config-label">标题</div><div class="config-value">您想咨询哪方面的问题？</div></div>
+        <div class="config-section"><div class="config-label">内容</div><div class="config-value">请选择您需要帮助的场景，我会为您一一解答。</div></div>
+        <div class="config-section"><div class="config-label">按钮方向</div><div class="config-value">纵向排列</div></div>
+        <div class="btn-group-title">按钮配置</div>
+        <div class="btn-item">
+          <div class="btn-item-name">查询退款进度 <span class="tag">主要</span></div>
+          <div class="btn-item-action">动作：发送文案</div>
+          <div class="btn-item-param">参数 · 发送文案：我想查询退款进度</div>
+        </div>
+        <div class="btn-item">
+          <div class="btn-item-name">修改出行日期 <span class="tag green">次要</span></div>
+          <div class="btn-item-action">动作：发送文案</div>
+          <div class="btn-item-param">参数 · 发送文案：我想修改出行日期</div>
+        </div>
+        <div class="btn-item">
+          <div class="btn-item-name">申请开发票 <span class="tag green">次要</span></div>
+          <div class="btn-item-action">动作：发送文案</div>
+          <div class="btn-item-param">参数 · 发送文案：我想申请开发票</div>
+        </div>
+        <div class="annotation">
+          <div class="annotation-title">交互说明</div>
+          <ul>
+            <li><span class="hl">发送文案</span>：点击后代替用户发出预设文本，触发新一轮 Agent 对话</li>
+            <li>点击后卡片所有按钮<span class="hl-warn">置灰不可再点</span>，已选项高亮标记</li>
+            <li>适合：引导式选项、快捷回复、多意图分发</li>
+          </ul>
+        </div>
+      </div>
+      <div class="phone-wrap">
+        <div class="phone-label">千问侧渲染效果（点击后状态）</div>
+        <div class="phone-frame">
+          <div class="phone-notch"></div>
+          <div class="phone-status"><span>9:41</span><span>●●● 🔋</span></div>
+          <div class="phone-chat-header">
+            <div class="chat-avatar">猪</div>
+            <div><div class="chat-name">飞猪助手</div><div class="chat-status">● 在线</div></div>
+          </div>
+          <div class="phone-chat-area">
+            <div class="user-row"><div class="user-bubble">我有问题需要帮助</div></div>
+            <div class="ai-row">
+              <div class="ai-avatar">猪</div>
+              <div class="ai-bubble-wrap">
+                <div class="ai-name">飞猪助手</div>
+                <div class="qianwen-card">
+                  <div class="card-body" style="padding-top:13px">
+                    <div class="card-title">您想咨询哪方面的问题？</div>
+                    <div class="card-desc">请选择您需要帮助的场景，我会为您一一解答。</div>
+                    <div class="card-divider"></div>
+                    <div class="card-btns-v">
+                      <button class="card-btn selected">查询退款进度 ✓</button>
+                      <button class="card-btn disabled">修改出行日期</button>
+                      <button class="card-btn disabled">申请开发票</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="user-row"><div class="user-bubble echo">我想查询退款进度</div></div>
+            <div class="ai-row">
+              <div class="ai-avatar">猪</div>
+              <div class="ai-bubble-wrap">
+                <div class="ai-name">飞猪助手</div>
+                <div class="ai-text-bubble">好的，正在为您查询退款进度，请稍候…</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ④ 拨打电话 -->
+  <div class="scenario-panel" id="panel-3">
+    <div class="scenario-layout">
+      <div class="config-panel">
+        <div class="config-title">📋 小蜜侧配置 — 情况④：拨打电话</div>
+        <div class="config-section"><div class="config-label">图片</div><div class="config-value url">https://img.alicdn.com/xxx/service.png</div></div>
+        <div class="config-section"><div class="config-label">标题</div><div class="config-value">联系飞猪官方客服</div></div>
+        <div class="config-section"><div class="config-label">内容</div><div class="config-value">AI 无法解决您的问题，建议直接拨打客服热线，工作时间 9:00–21:00。</div></div>
+        <div class="config-section"><div class="config-label">按钮方向</div><div class="config-value">横向排列</div></div>
+        <div class="btn-group-title">按钮配置</div>
+        <div class="btn-item">
+          <div class="btn-item-name">立即拨打 <span class="tag">主要</span></div>
+          <div class="btn-item-action">动作：拨打电话</div>
+          <div class="btn-item-param">参数 · 电话号码：400-108-6888</div>
+        </div>
+        <div class="annotation">
+          <div class="annotation-title">交互说明</div>
+          <ul>
+            <li><span class="hl">拨打电话</span>：唤起系统拨号盘，预填电话号码</li>
+            <li>通常作为 AI 无法解决时的兜底手段</li>
+            <li>千问侧在按钮上方展示号码文本，辅助用户识别</li>
+          </ul>
+        </div>
+      </div>
+      <div class="phone-wrap">
+        <div class="phone-label">千问侧渲染效果</div>
+        <div class="phone-frame">
+          <div class="phone-notch"></div>
+          <div class="phone-status"><span>9:41</span><span>●●● 🔋</span></div>
+          <div class="phone-chat-header">
+            <div class="chat-avatar">猪</div>
+            <div><div class="chat-name">飞猪助手</div><div class="chat-status">● 在线</div></div>
+          </div>
+          <div class="phone-chat-area">
+            <div class="user-row"><div class="user-bubble">我要投诉，转人工</div></div>
+            <div class="ai-row">
+              <div class="ai-avatar">猪</div>
+              <div class="ai-bubble-wrap">
+                <div class="ai-name">飞猪助手</div>
+                <div class="qianwen-card">
+                  <div class="card-img" style="background:linear-gradient(135deg,#f093fb,#f5576c)">
+                    <div class="card-img-icon">📞</div>
+                  </div>
+                  <div class="card-body">
+                    <div class="card-title">联系飞猪官方客服</div>
+                    <div class="card-desc">AI 无法解决您的问题，建议直接拨打客服热线，工作时间 9:00–21:00。</div>
+                    <div class="card-divider"></div>
+                    <div class="phone-aux-text">📞 400-108-6888</div>
+                    <div class="card-btns-h">
+                      <button class="card-btn primary">立即拨打</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ⑤ 联系商家 -->
+  <div class="scenario-panel" id="panel-4">
+    <div class="scenario-layout">
+      <div class="config-panel">
+        <div class="config-title">📋 小蜜侧配置 — 情况⑤：联系商家</div>
+        <div class="config-section"><div class="config-label">图片</div><div class="config-value url">https://img.alicdn.com/xxx/hotel.png</div></div>
+        <div class="config-section"><div class="config-label">标题</div><div class="config-value">需要联系酒店确认入住信息</div></div>
+        <div class="config-section"><div class="config-label">内容</div><div class="config-value">您的问题需要由商家直接处理，点击联系商家获取最新入住信息。</div></div>
+        <div class="config-section"><div class="config-label">按钮方向</div><div class="config-value">横向排列</div></div>
+        <div class="btn-group-title">按钮配置</div>
+        <div class="btn-item">
+          <div class="btn-item-name">联系商家 <span class="tag">主要</span></div>
+          <div class="btn-item-action">动作：联系商家</div>
+          <div class="btn-item-param">参数 · 商家名称：杭州西子湖四季酒店</div>
+          <div class="btn-item-param">参数 · base64加密商家名称：5p2l5bee5L2P5a...</div>
+          <div class="btn-item-param">参数 · 订单ID：20240526-88810001</div>
+        </div>
+        <div class="annotation">
+          <div class="annotation-title">交互说明</div>
+          <ul>
+            <li><span class="hl">联系商家</span>：跳转平台内商家 IM 会话入口</li>
+            <li>base64 加密商家名称用于服务端鉴权，防参数篡改</li>
+            <li>订单ID用于商家侧识别具体订单上下文</li>
+            <li>千问侧在按钮上方展示商家名称，辅助用户确认商家身份</li>
+          </ul>
+        </div>
+      </div>
+      <div class="phone-wrap">
+        <div class="phone-label">千问侧渲染效果</div>
+        <div class="phone-frame">
+          <div class="phone-notch"></div>
+          <div class="phone-status"><span>9:41</span><span>●●● 🔋</span></div>
+          <div class="phone-chat-header">
+            <div class="chat-avatar">猪</div>
+            <div><div class="chat-name">飞猪助手</div><div class="chat-status">● 在线</div></div>
+          </div>
+          <div class="phone-chat-area">
+            <div class="user-row"><div class="user-bubble">我想问一下入住时间</div></div>
+            <div class="ai-row">
+              <div class="ai-avatar">猪</div>
+              <div class="ai-bubble-wrap">
+                <div class="ai-name">飞猪助手</div>
+                <div class="qianwen-card">
+                  <div class="card-img" style="background:linear-gradient(135deg,#43e97b,#38f9d7)">
+                    <div class="card-img-icon">🏨</div>
+                  </div>
+                  <div class="card-body">
+                    <div class="card-title">需要联系酒店确认入住信息</div>
+                    <div class="card-desc">您的问题需要由商家直接处理，点击联系商家获取最新入住信息。</div>
+                    <div class="card-divider"></div>
+                    <div class="phone-aux-text">🏨 杭州西子湖四季酒店</div>
+                    <div class="card-btns-h">
+                      <button class="card-btn primary">联系商家</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ⑥ 显示知识 -->
+  <div class="scenario-panel" id="panel-5">
+    <div class="scenario-layout">
+      <div class="config-panel">
+        <div class="config-title">📋 小蜜侧配置 — 情况⑥：显示知识</div>
+        <div class="config-section"><div class="config-label">图片</div><div class="config-value empty">（无图片）</div></div>
+        <div class="config-section"><div class="config-label">标题</div><div class="config-value">门票退改规则</div></div>
+        <div class="config-section"><div class="config-label">内容</div><div class="config-value">根据您的问题，以下规则可能对您有帮助，点击查看详情。</div></div>
+        <div class="config-section"><div class="config-label">按钮方向</div><div class="config-value">纵向排列</div></div>
+        <div class="btn-group-title">按钮配置</div>
+        <div class="btn-item">
+          <div class="btn-item-name">查看退改政策 <span class="tag">主要</span></div>
+          <div class="btn-item-action">动作：显示知识</div>
+          <div class="btn-item-param">参数 · 知识ID：6672635</div>
+          <div class="btn-item-param">参数 · 知识标题：门票商品发布规则</div>
+        </div>
+        <div class="annotation">
+          <div class="annotation-title">交互说明</div>
+          <ul>
+            <li><span class="hl">显示知识</span>：点击后，千问侧直接输出该知识 ID 对应的答案内容</li>
+            <li>知识内容以<span class="hl-blue">文本消息形式</span>呈现在对话中（无独立气泡卡片）</li>
+            <li>按钮点击后立即<span class="hl-warn">置灰</span>，防止重复触发</li>
+            <li>千问侧处理：知识ID → 调用接口拉取正文 → 输出到对话</li>
+          </ul>
+        </div>
+      </div>
+      <div class="phone-wrap">
+        <div class="phone-label">千问侧渲染效果（点击后）</div>
+        <div class="phone-frame">
+          <div class="phone-notch"></div>
+          <div class="phone-status"><span>9:41</span><span>●●● 🔋</span></div>
+          <div class="phone-chat-header">
+            <div class="chat-avatar">猪</div>
+            <div><div class="chat-name">飞猪助手</div><div class="chat-status">● 在线</div></div>
+          </div>
+          <div class="phone-chat-area">
+            <div class="user-row"><div class="user-bubble">门票可以退吗</div></div>
+            <div class="ai-row">
+              <div class="ai-avatar">猪</div>
+              <div class="ai-bubble-wrap">
+                <div class="ai-name">飞猪助手</div>
+                <div class="qianwen-card">
+                  <div class="card-body" style="padding-top:13px">
+                    <div class="card-title">门票退改规则</div>
+                    <div class="card-desc">根据您的问题，以下规则可能对您有帮助，点击查看详情。</div>
+                    <div class="card-divider"></div>
+                    <div class="card-btns-v">
+                      <button class="card-btn disabled">查看退改政策</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="ai-row">
+              <div class="ai-avatar">猪</div>
+              <div class="ai-bubble-wrap">
+                <div class="ai-name">飞猪助手</div>
+                <div class="ai-text-bubble">
+                  <div class="kb-badge">门票商品发布规则 · ID:6672635</div>
+                  <p>1. 景区门票类商品须在出行日 <strong>24小时前</strong> 申请退款；</p>
+                  <p>2. 演出类门票一旦出票 <strong>不支持退改</strong>；</p>
+                  <p>3. 特惠票价不适用常规退改条款，以商品页说明为准。</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ⑦ 多按钮混合 -->
+  <div class="scenario-panel" id="panel-6">
+    <div class="scenario-layout">
+      <div class="config-panel">
+        <div class="config-title">📋 小蜜侧配置 — 情况⑦：多按钮混合动作</div>
+        <div class="config-section"><div class="config-label">图片</div><div class="config-value url">https://img.alicdn.com/xxx/order.png</div></div>
+        <div class="config-section"><div class="config-label">标题</div><div class="config-value">您的订单处理方案</div></div>
+        <div class="config-section"><div class="config-label">内容</div><div class="config-value">根据您的诉求，您可以选择自助处理或联系商家，如需更多帮助可拨打客服。</div></div>
+        <div class="config-section"><div class="config-label">按钮方向</div><div class="config-value">纵向排列</div></div>
+        <div class="btn-group-title">按钮配置（3 个，混合动作）</div>
+        <div class="btn-item">
+          <div class="btn-item-name">立即申请退款 <span class="tag">主要</span></div>
+          <div class="btn-item-action">动作：打开页面</div>
+          <div class="btn-item-param">参数 · 跳转地址：https://trade.fliggy.com/refund</div>
+        </div>
+        <div class="btn-item">
+          <div class="btn-item-name">联系商家 <span class="tag green">次要</span></div>
+          <div class="btn-item-action">动作：联系商家</div>
+          <div class="btn-item-param">参数 · 订单ID：20240526-88810001</div>
+        </div>
+        <div class="btn-item">
+          <div class="btn-item-name">拨打客服热线 <span class="tag red">次要</span></div>
+          <div class="btn-item-action">动作：拨打电话</div>
+          <div class="btn-item-param">参数 · 电话号码：400-108-6888</div>
+        </div>
+        <div class="annotation">
+          <div class="annotation-title">交互说明</div>
+          <ul>
+            <li>多按钮纵向排列，建议 <span class="hl">≤ 4 个</span></li>
+            <li>主动作排第一（橙底），其余使用次要/描边样式</li>
+            <li>不同动作类型混合时，千问侧各自独立处理</li>
+            <li>横向排列时建议 ≤ 2 个，避免文案截断</li>
+          </ul>
+        </div>
+      </div>
+      <div class="phone-wrap">
+        <div class="phone-label">千问侧渲染效果</div>
+        <div class="phone-frame">
+          <div class="phone-notch"></div>
+          <div class="phone-status"><span>9:41</span><span>●●● 🔋</span></div>
+          <div class="phone-chat-header">
+            <div class="chat-avatar">猪</div>
+            <div><div class="chat-name">飞猪助手</div><div class="chat-status">● 在线</div></div>
+          </div>
+          <div class="phone-chat-area">
+            <div class="user-row"><div class="user-bubble">我的酒店有问题想退款</div></div>
+            <div class="ai-row">
+              <div class="ai-avatar">猪</div>
+              <div class="ai-bubble-wrap">
+                <div class="ai-name">飞猪助手</div>
+                <div class="qianwen-card">
+                  <div class="card-img" style="background:linear-gradient(135deg,#4facfe,#00f2fe)">
+                    <div class="card-img-icon">📋</div>
+                  </div>
+                  <div class="card-body">
+                    <div class="card-title">您的订单处理方案</div>
+                    <div class="card-desc">根据您的诉求，您可以选择自助处理或联系商家，如需更多帮助可拨打客服。</div>
+                    <div class="card-divider"></div>
+                    <div class="card-btns-v">
+                      <button class="card-btn primary">立即申请退款</button>
+                      <button class="card-btn secondary">联系商家</button>
+                      <button class="card-btn outline">拨打客服热线</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+function switchTab(idx) {
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', i===idx));
+  document.querySelectorAll('.scenario-panel').forEach((p,i) => p.classList.toggle('active', i===idx));
+}
+</script>
+</body>
+</html>
